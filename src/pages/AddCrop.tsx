@@ -69,6 +69,11 @@ const AddCrop = () => {
     setRecommendation(null);
   }, [selectedCrop, status, plantingDate, plannedDate, plantingMethod]);
 
+  // The result replaces the form, so start reading it from the top.
+  useEffect(() => {
+    if (recommendation) window.scrollTo({ top: 0 });
+  }, [recommendation]);
+
   const preprocessImageForOCR = (file: File): Promise<Blob> => {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file);
@@ -439,6 +444,7 @@ const AddCrop = () => {
           <ArrowLeft className="w-4 h-4 mr-2" />
           {t("ac_back")}
         </Button>
+        {!recommendation && (
         <Card>
           <CardHeader>
             <CardTitle>{t("ac_title")}</CardTitle>
@@ -718,6 +724,7 @@ const AddCrop = () => {
             </CardContent>
           )}
         </Card>
+        )}
 
         {/* Display Recommendation */}
         {recommendation && (

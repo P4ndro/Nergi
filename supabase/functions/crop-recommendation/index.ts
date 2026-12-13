@@ -1,3 +1,5 @@
+import { groundingRules, modelSettings } from "./grounding.js";
+
 // Types for the RAG system
 interface PestDiseaseInfo {
   name: string;
@@ -414,12 +416,19 @@ async function generateRecommendation(
       : "Write every human-readable text value in English.",
     "Return only valid JSON with keys: verdict, summary, actions, soilAmendments, calendar, risks, soilReportSummary.",
     "verdict must be exactly Plantable, Caution, or Not recommended. calendar must contain four items with numeric week values 1 through 4; each item has a tasks array of objects {\"text\": string, \"category\": one of soil, planting, watering, fertilizing, monitoring, protection, harvest, other}. Use protection only for pest or disease prevention and scouting. Follow the dates in planSchedule: week 1 is the first week listed there, and tasks must fit that week (for a planned crop, week 1 starts on the planting date; for a crop already planted, use cropAgeDays to choose tasks suited to its current stage). If weather.isEstimate is true, the weather values are generic estimates, not a forecast, so say so where weather matters. risks must contain type, severity (Low, Moderate, or High), description, and mitigation. soilReportSummary must be null if no soil report is provided; otherwise return an object with pH, EC, OM_percent, N_ppm, P_ppm, K_ppm, CEC, Fe_ppm, Zn_ppm, Mn_ppm, Cu_ppm, B_ppm, and notes. Extract only values explicitly present; numeric fields must be numbers or null, and notes must be a short string or null.",
-  ].join(" ");
+  ];
+
+  instructions.push(...groundingRules({
+    hasCropRow: references.context.crops.length > 0,
+    weatherIsEstimate: weatherData.isEstimate === true,
+    hasSoilReport: Boolean(soilReportText.trim()),
+  }));
+  const systemPrompt = instructions.join(" ");
 
   const input = JSON.stringify({
     crop: cropData,
     soil: soilData,
-    soilReportText: soilReportText.slice(0, 12000),
+    soilReportText: soilReportText.slice(0, 6000),
     weather: weatherData,
     location,
     today: new Date().toISOString().slice(0, 10),
@@ -437,7 +446,10 @@ async function generateRecommendation(
   let lastError: unknown;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      return await requestRecommendation(apiKey, model, instructions, input);
+      const result = await requestRecommendation(apiKey, model, systemPrompt, input);
+      // A summary without a report would be invented, whatever the model says.
+      if (!soilReportText.trim()) result.soilReportSummary = null;
+      return result;
     } catch (error) {
       lastError = error;
       // Retry once on malformed output; rate limits or auth errors won't improve on retry.
@@ -462,15 +474,11 @@ async function requestRecommendation(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model,
+      ...modelSettings(model),
       messages: [
         { role: "system", content: instructions },
         { role: "user", content: input },
       ],
-      temperature: 0.2,
-      // Georgian text and the model's reasoning both use many tokens; 2048 could cut the JSON short.
-      max_completion_tokens: 8192,
-      response_format: { type: "json_object" },
     }),
   });
 
