@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { useTranslation } from "react-i18next";
+import { track } from "@/lib/analytics";
 
 interface LocationPermissionProps {
   onLocationGranted: () => void | Promise<void>;
@@ -62,6 +63,7 @@ const LocationPermission = ({ onLocationGranted, onSkip }: LocationPermissionPro
 
       if (error) throw error;
 
+      track("location_saved");
       toast.success(t("loc_saved"));
       await onLocationGranted();
     } catch (error) {

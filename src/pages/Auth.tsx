@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Leaf } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { useTranslation } from "react-i18next";
+import { track } from "@/lib/analytics";
 
 const Auth = () => {
   const navigate = useNavigate();
@@ -41,7 +42,7 @@ const Auth = () => {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -51,6 +52,9 @@ const Auth = () => {
       });
 
       if (error) throw error;
+
+      // Supabase returns no identities when the email is already registered.
+      if (data.user?.identities?.length) track("signup_completed");
 
       toast.success(t("auth_created"));
     } catch (error) {
@@ -179,6 +183,7 @@ const Auth = () => {
                   <Button type="submit" className="w-full" disabled={loading}>
                     {loading ? t('auth_creating_account') : t('auth_signup_btn')}
                   </Button>
+                  <p className="text-xs text-muted-foreground">{t('auth_consent')}</p>
                 </form>
               </TabsContent>
             </Tabs>
