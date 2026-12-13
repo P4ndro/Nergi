@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import CropSearch from "@/components/CropSearch";
 import RecommendationDisplay from "@/components/RecommendationDisplay";
 import Navbar from "@/components/Navbar";
+import { track } from "@/lib/analytics";
 import { fetchWeatherData, getMockWeatherData, type WeatherData } from "@/lib/weather-api";
 import { computePlanStartDate, parseStoredRecommendation, type Recommendation } from "@/lib/recommendation";
 
@@ -219,6 +220,15 @@ const AddCrop = () => {
       }
     }
 
+    const startedAt = performance.now();
+    const eventProps = {
+      crop_name: selectedCrop,
+      status,
+      language: currentLanguage(),
+      has_soil_report: Boolean(soilReportText),
+    };
+    track("recommendation_requested", eventProps);
+
     setLoading(true);
     // Hide form as soon as we begin generating with an eligible report
     if (soilReportFile && (soilReportText.length > 50 || soilReportFile.type === "application/pdf")) {
@@ -320,9 +330,19 @@ const AddCrop = () => {
       const parsed = parseStoredRecommendation(data);
       if (!parsed) throw new Error(t("t_bad_response"));
       setRecommendation(parsed);
+      track("recommendation_shown", {
+        ...eventProps,
+        verdict: parsed.verdict,
+        has_location: hasLocation,
+        duration_ms: Math.round(performance.now() - startedAt),
+      });
       toast.success(t("t_rec_ok"));
     } catch (error) {
       console.error("Error getting recommendation:", error);
+      track("recommendation_failed", {
+        ...eventProps,
+        duration_ms: Math.round(performance.now() - startedAt),
+      });
       toast.error(errorMessage(error, t("t_rec_failed")));
       setFormHidden(false);
     } finally {
@@ -399,6 +419,7 @@ const AddCrop = () => {
         }
       }
 
+      track("crop_saved", { crop_name: selectedCrop, verdict: recommendation.verdict });
       toast.success(t("t_saved"));
       navigate("/my-crops?open=true");
     } catch (error) {

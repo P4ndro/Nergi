@@ -41,6 +41,7 @@ const en = {
   auth_email: "Email",
   auth_password: "Password",
   auth_password_hint: "At least 6 characters",
+  auth_consent: "We store your name and email for your account, and record how you use the app under an internal ID (PostHog).",
   auth_email_ph: "farmer@example.com",
   auth_name_ph: "Your name",
   auth_signin_btn: "Sign In",

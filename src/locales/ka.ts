@@ -43,6 +43,7 @@ const ka: Record<keyof typeof en, string> = {
   auth_email: "ელფოსტა",
   auth_password: "პაროლი",
   auth_password_hint: "მინიმუმ 6 სიმბოლო",
+  auth_consent: "თქვენს სახელსა და ელფოსტას ვინახავთ ანგარიშისთვის, ხოლო აპის გამოყენებას ვაღრიცხავთ შიდა ID-ით (PostHog).",
   auth_email_ph: "farmer@example.com",
   auth_name_ph: "თქვენი სახელი",
   auth_signin_btn: "შესვლა",
